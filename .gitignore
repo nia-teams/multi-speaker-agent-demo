@@ -1,0 +1,12 @@
+node_modules/
+models/
+.env
+.env.*
+!.env.example
+*.log
+*.pid
+server.mjs
+*.tgz
+.DS_Store
+._*
+coverage/

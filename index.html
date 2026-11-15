@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多说话人实时对话工作台</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #243044; background: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, select, textarea { font: inherit; }
+    button, select { cursor: pointer; border: 1px solid #dce3ec; border-radius: 9px; padding: 10px 13px; background: white; color: inherit; }
+    button:hover { background: #f1f5f9; }
+    button:disabled { cursor: wait; opacity: .55; }
+    :focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+    .layout { display: grid; grid-template-columns: 290px 1fr; min-height: 100dvh; }
+    aside { padding: 30px 22px; background: white; border-right: 1px solid #e6ebf2; }
+    .brand { font-weight: 700; letter-spacing: -.5px; font-size: 17px; margin-bottom: 32px; }
+    .label, .meta { color: #7a8596; font-size: 12px; }
+    .status { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #7a8596; margin-top: 6px; margin-bottom: 20px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #b5bfce; }
+    .dot.on { background: #20ad7a; }
+    .controls { display: grid; gap: 9px; }
+    .primary { background: #5366d6; border-color: #5366d6; color: white; }
+    .primary:hover { background: #4557c4; }
+    .section { margin-top: 30px; padding-top: 22px; border-top: 1px solid #edf0f5; }
+    select { width: 100%; margin-top: 10px; }
+    h2 { font-size: 13px; font-weight: 600; margin: 0 0 15px; }
+    #speakers { list-style: none; margin: 0; padding: 0; }
+    #speakers li { display: flex; justify-content: space-between; padding: 10px 0; font-size: 13px; }
+    .muted { color: #8993a3; font-size: 13px; line-height: 1.7; }
+    #model { margin: 8px 0; font-size: 12px; overflow-wrap: anywhere; }
+    summary { cursor: pointer; font-size: 13px; padding: 12px 0; }
+    textarea { display: block; width: 100%; min-height: 235px; resize: vertical; border: 1px solid #dce3ec; border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.7; margin-bottom: 10px; }
+    main { min-width: 0; display: flex; flex-direction: column; height: 100dvh; }
+    header { padding: 28px 38px; border-bottom: 1px solid #e6ebf2; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+    h1 { font-size: 18px; margin: 0 0 7px; font-weight: 600; }
+    #activity { font-size: 12px; color: #7a8596; }
+    #notice { margin: 15px 38px 0; color: #a04824; font-size: 13px; }
+    #stream { overflow-y: auto; padding: 32px 38px; flex: 1; }
+    .empty { max-width: 460px; text-align: center; margin: 15vh auto 0; }
+    .empty-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; background: #eaf0ff; color: #6373db; border-radius: 16px; font-size: 25px; margin-top: 6px; margin-bottom: 20px; }
+    .empty h2 { font-size: 17px; margin-bottom: 12px; }
+    .empty p { color: #8993a3; font-size: 14px; line-height: 1.9; }
+    article { max-width: 850px; margin: 0 auto 22px; }
+    .turn-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+    .speaker { font-weight: 650; }
+    .text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85; font-size: 15px; }
+    .agent { background: white; border: 1px solid #e3e8f3; border-radius: 12px; padding: 18px 20px; }
+    .suggestion { margin-top: 10px; background: #eef2ff; border-left: 3px solid #7888e8; border-radius: 5px; padding: 12px 14px; color: #324178; font-weight: 550; }
+    .suggestion b { display: block; color: #6373db; font-size: 12px; margin-bottom: 4px; }
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { padding: 20px; border-right: 0; border-bottom: 1px solid #e6ebf2; }
+      .brand { margin-top: 6px; margin-bottom: 20px; }
+      .section { margin-top: 18px; padding-top: 16px; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      main { height: auto; min-height: 65dvh; }
+      header, #stream { padding: 24px 20px; }
+      #notice { margin: 15px 20px 0; }
+      .empty { margin: 7vh auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">多说话人实时对话工作台</div>
+      <div class="label">采集状态</div>
+      <div class="status"><span id="deviceDot" class="dot"></span><span id="deviceStatus">正在连接工作台服务…</span></div>
+      <label class="label" for="micDeviceSelect">输入设备</label>
+      <select id="micDeviceSelect"><option value="">默认麦克风</option></select>
+      <label class="label" for="micChannelMode">收音模式</label>
+      <select id="micChannelMode">
+        <option value="mono">单声道 · 声纹分人</option>
+        <option value="stereo">双声道 · 左右分轨</option>
+      </select>
+      <p id="modeHint" class="muted">单声道按出场顺序编号：首位开口者为人 A，Agent 默认为人 A 提供建议</p>
+      <div id="liveMicStatus" class="meta"></div>
+      <div style="height:4px;background:#edf0f5;margin:12px 0"><div id="micMeter" style="height:100%;width:0;background:#5366d6"></div></div>
+      <div class="controls">
+        <button id="capture" class="primary" disabled>开始收音</button>
+        <button id="clear" disabled>清空记录</button>
+      </div>
+      <div class="section">
+        <label class="label" for="speakerMode">说话人上限</label>
+        <select id="speakerMode" disabled>
+          <option value="2spk">最多 2 人</option>
+          <option value="6spk">最多 6 人</option>
+        </select>
+      </div>
+      <div class="section">
+        <h2>会话说话人</h2>
+        <ul id="speakers"><li class="muted">等待识别说话人</li></ul>
+      </div>
+      <div class="section">
+        <div class="label">建议模型</div>
+        <div id="model">@nia-teams/agent-core · qwen-flash</div>
+        <details>
+          <summary>建议策略</summary>
+          <textarea id="systemPrompt" aria-label="建议策略" maxlength="16000" spellcheck="false"></textarea>
+          <button id="savePrompt" disabled>保存</button>
+        </details>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div><h1>实时转写</h1><div class="meta">说话人归属 · Agent 实时建议</div></div>
+        <span id="activity" role="status">未开始收音</span>
+      </header>
+      <div id="notice" role="status" hidden></div>
+      <section id="stream" aria-label="实时转写与 Agent 建议" aria-live="polite">
+        <div class="empty">
+          <div class="empty-icon" aria-hidden="true">◌</div>
+          <h2>未开始收音</h2>
+          <p>选择输入设备与收音模式，点击「开始收音」启动实时转写与 Agent 建议。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    'use strict';
+    const $ = selector => document.querySelector(selector);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    let state = null, streamSignature = '', promptLoaded = false, busy = false, recording = null;
+    const livePartials = new Map();
+    const emptyMarkup = $('#stream').innerHTML;
+    function notice(text) { $('#notice').textContent = text; $('#notice').hidden = !text; }
+    function speakerTag(item) {
+      const letter = String(item.speaker_id || '').replace(/^SPK_/, '');
+      return /^[A-F]$/.test(letter) ? `【人 ${letter}】` : item.speaker_label || '说话人';
+    }
+    function agentText(text) {
+      const parts = String(text).split('【直接念】');
+      return `<div class="text">${esc(parts[0])}</div>` + (parts.length > 1
+        ? `<div class="suggestion text"><b>【直接念】</b>${esc(parts.slice(1).join('【直接念】').replace(/^[：:]\s*/, ''))}</div>` : '');
+    }
+    function render() {
+      if (!state) return;
+      $('#deviceDot').classList.toggle('on', !!recording);
+      $('#deviceStatus').textContent = recording ? '正在采集音频' : state.asr_configured ? '转写服务已配置' : '转写服务未配置';
+      $('#capture').textContent = recording ? '停止收音' : '开始收音';
+      $('#capture').disabled = busy || !state.asr_configured;
+      $('#clear').disabled = $('#savePrompt').disabled = busy;
+      $('#speakerMode').disabled = busy || $('#micChannelMode').value === 'stereo';
+      $('#modeHint').textContent = $('#micChannelMode').value === 'stereo'
+        ? '物理左右分轨：左声道为人 A，右声道为人 B；Agent 默认为人 A 提供建议'
+        : '单声道按出场顺序编号：首位开口者为人 A，Agent 默认为人 A 提供建议';
+      $('#speakerMode').value = state.speaker_mode;
+      $('#model').textContent = '@nia-teams/agent-core · ' + state.agent_model;
+      $('#activity').textContent = state.agent_activity || (recording ? '正在收音…' : '未开始收音');
+      if (!promptLoaded) { $('#systemPrompt').value = state.system_prompt; promptLoaded = true; }
+      $('#speakers').innerHTML = state.known_seats.length ? state.known_seats.map(seat =>
+        `<li><span>${esc(speakerTag(seat))}</span><span class="meta">${seat.channel ? (seat.channel === 'left' ? '左声道' : '右声道') : '发言 ' + esc(seat.utterance_count) + ' 次 · ' + (seat.voiceprint ? '声纹已建立' : '待建立声纹')}</span></li>`
+      ).join('') : '<li class="muted">等待识别说话人</li>';
+      const visibleUtterances = state.utterances.filter(item => item.text !== '[PASS]');
+      const partials = [...livePartials.values()];
+      const nextSignature = JSON.stringify([visibleUtterances, partials]);
+      if (nextSignature === streamSignature) return;
+      streamSignature = nextSignature;
+      const stream = $('#stream'), follow = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 100;
+      const htmlItems = visibleUtterances.map(item => {
+        if (item.is_agent) return `<article class="agent"><div class="turn-head"><span class="speaker">Agent</span><span class="meta">${esc(item.time_str)}${item.latency_ms != null ? ' · ' + esc(item.latency_ms) + ' ms' : ''}</span></div>${agentText(item.text)}</article>`;
+        const info = item.channel ? (item.channel === 'left' ? '左声道' : '右声道') : typeof item.voiceprint_sim === 'number' ? '声纹相似度 ' + item.voiceprint_sim.toFixed(2) : '声纹数据不足';
+        return `<article><div class="turn-head"><span class="speaker">${esc(speakerTag(item))}</span><span class="meta">${esc(item.time_str)} · ${esc(info)}</span></div><div class="text">${esc(item.text)}</div></article>`;
+      }).join('') + partials.map(p => `<article class="partial"><div class="meta">正在听写… ${p.lane === 'SPK_A' ? '左声道' : p.lane === 'SPK_B' ? '右声道' : ''}</div><div class="text">${esc(p.text)}</div></article>`).join('');
+      stream.innerHTML = htmlItems || emptyMarkup;
+      if (follow) stream.scrollTop = stream.scrollHeight;
+    }
+    async function poll() {
+      const response = await fetch('/api/state', { cache: 'no-store' });
+      if (!response.ok) throw new Error('服务连接失败');
+      const next = await response.json();
+      if (state && state.session_id !== next.session_id) { await stopLiveListening(false); livePartials.clear(); }
+      state = next; render();
+    }
+    async function post(route, body) {
+      const response = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || '操作失败');
+      await poll(); return true;
+    }
+
+    async function refreshMicDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const selected = $('#micDeviceSelect').value;
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'audioinput');
+        $('#micDeviceSelect').innerHTML = '<option value="">默认麦克风</option>' + devices.map((device, i) => `<option value="${esc(device.deviceId)}">${esc(device.label || '麦克风 ' + (i + 1))}</option>`).join('');
+        $('#micDeviceSelect').value = devices.some(device => device.deviceId === selected) ? selected : '';
+      } catch {}
+    }
+    async function acquireMicStream() {
+      const mode = $('#micChannelMode').value, deviceId = $('#micDeviceSelect').value;
+      const processing = mode === 'mono'
+        ? { channelCount: { ideal: 1 }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        : { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { ...processing, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }, video: false,
+      });
+      await refreshMicDevices();
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const context = new Ctx();
+        if (context.state === 'suspended') await context.resume();
+        return { stream, context, mode };
+      } catch (error) { stream.getTracks().forEach(track => track.stop()); throw error; }
+    }
+    function closeMicStream(media) {
+      try { media.processor?.disconnect(); media.source?.disconnect(); media.gain?.disconnect(); } catch {}
+      try { media.stream?.getTracks().forEach(track => track.stop()); } catch {}
+      try { if (media.context && media.context.state !== 'closed') void media.context.close(); } catch {}
+    }
+    function attachLiveStream(media, sessionId = state.session_id) {
+      const { stream, context } = media, mode = media.mode || $('#micChannelMode').value;
+      const channels = mode === 'stereo' ? 2 : 1;
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 2, 1);
+      const gain = context.createGain(); gain.gain.value = 0;
+      const url = new URL('/ws/audio', location.href); url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      url.search = new URLSearchParams({ session_id: sessionId, mode });
+      const rec = { stream, context, source, processor, gain, sessionId, ws: null, mode, ready: false,
+        stopped: false, fatal: false, reconnects: 0, reconnectTimer: null,
+        backlog: [], queuedBytes: 0, packet: new Int16Array(1600 * channels), used: 0, phase: 0, last: null };
+      const backlogLimit = 32000 * channels * 4;
+      const flushBacklog = () => {
+        for (const packet of rec.backlog) rec.ws.send(packet);
+        rec.backlog = []; rec.queuedBytes = 0;
+      };
+      const pcmBytes = pcm => { const buffer = new ArrayBuffer(pcm.length * 2), view = new DataView(buffer); for (let i = 0; i < pcm.length; i++) view.setInt16(i * 2, pcm[i], true); return buffer; };
+      const sendPacket = packet => {
+        if (rec.stopped) return;
+        rec.backlog.push(packet); rec.queuedBytes += packet.byteLength;
+        const connected = rec.ready && rec.ws?.readyState === WebSocket.OPEN;
+        if (connected ? rec.ws.bufferedAmount + rec.queuedBytes > backlogLimit * 2 : rec.queuedBytes > backlogLimit) {
+          notice('网络拥塞或连接中断，收音已停止。请检查网络后重试。'); void abandonCapture(rec); return;
+        }
+        if (connected && rec.ws.bufferedAmount <= backlogLimit) flushBacklog();
+      };
+      function connectSocket() {
+        if (rec.stopped || recording !== rec) return;
+        if (rec.reconnects) url.searchParams.set('reconnect', '1');
+        const ws = rec.ws = new WebSocket(url.href);
+        ws.onmessage = event => {
+          if (rec.stopped || recording !== rec || rec.ws !== ws || state?.session_id !== sessionId) return;
+          const message = JSON.parse(event.data);
+          if (message.type === 'ready') {
+            rec.ready = true; flushBacklog(); rec.resolveReady?.();
+          } else if (message.type === 'partial') {
+            const key = message.lane + ':' + message.item_id;
+            if (message.text) livePartials.set(key, { ...message }); else livePartials.delete(key);
+            render();
+          } else if (message.type === 'utterance') {
+            rec.reconnects = 0; livePartials.delete(message.lane + ':' + message.item_id);
+            if (!state.utterances.some(item => item.id === message.utterance.id)) state.utterances.push(message.utterance);
+            render();
+          } else if (message.type === 'stopped') {
+            void stopLiveListening(false);
+          } else if (message.type === 'error') {
+            rec.fatal = true; notice(message.error); void stopLiveListening(false);
+          } else if (message.type === 'warning') notice(message.message);
+        };
+        ws.onclose = event => {
+          if (rec.ws !== ws) return;
+          rec.resolveStop?.(); rec.ready = false;
+          if (rec.stopped || recording !== rec) return;
+          livePartials.clear(); render();
+          if (state?.session_id !== sessionId) {
+            void stopLiveListening(false); return;
+          }
+          if ([1008, 1009].includes(event?.code)) rec.fatal = true;
+          if (rec.fatal || ++rec.reconnects > 5) {
+            notice('转写连接恢复失败，请检查网络后重新开始收音。'); void abandonCapture(rec); return;
+          }
+          rec.reconnectTimer = setTimeout(() => {
+            rec.reconnectTimer = null;
+            if (!rec.stopped && recording === rec && state?.session_id === sessionId) connectSocket();
+          }, [250, 700, 1500][Math.min(rec.reconnects - 1, 2)]);
+        };
+        ws.onerror = () => {};
+      }
+      processor.onaudioprocess = event => {
+        if (rec.stopped || rec.paused || recording !== rec) return;
+        const l = event.inputBuffer.getChannelData(0), r = event.inputBuffer.numberOfChannels > 1 ? event.inputBuffer.getChannelData(1) : l;
+        let square = 0, lSquare = 0, rSquare = 0, dot = 0;
+        const step = context.sampleRate / 16000;
+        for (let i = 0; i < l.length; i++) { lSquare += l[i] * l[i]; rSquare += r[i] * r[i]; dot += l[i] * r[i]; }
+        square = (lSquare + rSquare) / 2;
+        const rmsL = Math.sqrt(lSquare / l.length), rmsR = Math.sqrt(rSquare / l.length);
+        const corr = lSquare > 0 && rSquare > 0 ? dot / Math.sqrt(lSquare * rSquare) : 0;
+        let useMode = 'mix';
+        if (channels === 1 && event.inputBuffer.numberOfChannels > 1) {
+          if (rmsL > 3 * rmsR) useMode = 'left';
+          else if (rmsR > 3 * rmsL) useMode = 'right';
+          else if (corr < -0.5) useMode = rmsL >= rmsR ? 'left' : 'right';
+        }
+        while (rec.phase < l.length) {
+          const i = Math.floor(rec.phase), f = rec.phase - i;
+          if (i >= l.length - 1 && f > 0) break;
+          const left = i < 0 ? rec.last[0] * (1 - f) + l[0] * f : f === 0 ? l[i] : l[i] * (1 - f) + l[i + 1] * f;
+          const right = i < 0 ? rec.last[1] * (1 - f) + r[0] * f : f === 0 ? r[i] : r[i] * (1 - f) + r[i + 1] * f;
+          const values = channels === 2 ? [left, right] : [useMode === 'left' ? left : useMode === 'right' ? right : (left + right) / 2];
+          for (const v of values) rec.packet[rec.used++] = Math.max(-32768, Math.min(32767, Math.round(v * 32768)));
+          if (rec.used === rec.packet.length) { sendPacket(pcmBytes(rec.packet)); rec.packet = new Int16Array(1600 * channels); rec.used = 0; }
+          rec.phase += step;
+        }
+        rec.phase -= l.length; rec.last = [l[l.length - 1], r[r.length - 1]];
+        $('#micMeter').style.width = Math.min(100, Math.sqrt(square / l.length) * 600) + '%';
+      };
+      source.connect(processor); processor.connect(gain); gain.connect(context.destination);
+      recording = rec; connectSocket(); render();
+      $('#liveMicStatus').textContent = mode === 'mono' ? '单声道实时转写 · 声纹识别' : '双声道实时转写 · 左声道：人 A / 右声道：人 B';
+    }
+    async function bestEffortMute(sessionId) {
+      if (state?.session_id !== sessionId) return;
+      try { await fetch('/api/mute', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mic_muted: true, session_id: sessionId }), signal: AbortSignal.timeout(5000) }); } catch {}
+    }
+    async function abandonCapture(rec) {
+      if (recording !== rec) return;
+      await stopLiveListening(false);
+      await bestEffortMute(rec.sessionId);
+    }
+    function stopLiveListening(flush = true) {
+      const rec = recording;
+      if (!rec) return Promise.resolve();
+      return rec.stopPromise ??= finishLiveListening(rec, flush);
+    }
+    async function finishLiveListening(rec, flush) {
+      rec.paused = true; closeMicStream(rec);
+      if (flush && !rec.ready && !rec.fatal) {
+        let timer;
+        await new Promise(resolve => { rec.resolveReady = resolve; timer = setTimeout(resolve, 5000); });
+        clearTimeout(timer); rec.resolveReady = null;
+      }
+      rec.stopped = true; clearTimeout(rec.reconnectTimer); livePartials.clear();
+      if (recording === rec) recording = null;
+      render();
+      let acknowledged = false;
+      if (rec.ws?.readyState === WebSocket.OPEN && rec.ready && flush) {
+        let timer;
+        await new Promise(resolve => {
+          rec.resolveStop = resolve;
+          rec.ws.onmessage = event => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'utterance' && state?.session_id === rec.sessionId) {
+              if (!state.utterances.some(item => item.id === msg.utterance.id)) state.utterances.push(msg.utterance);
+              render();
+            } else if (msg.type === 'stopped') { acknowledged = true; resolve(); }
+            else if (msg.type === 'error') { notice(msg.error); resolve(); }
+          };
+          timer = setTimeout(resolve, 6000);
+          for (const packet of rec.backlog) rec.ws.send(packet);
+          rec.backlog = []; rec.queuedBytes = 0;
+          if (rec.used) {
+            const tail = new ArrayBuffer(rec.used * 2), view = new DataView(tail);
+            for (let i = 0; i < rec.used; i++) view.setInt16(i * 2, rec.packet[i], true);
+            rec.ws.send(tail);
+          }
+          rec.ws.send(JSON.stringify({ type: 'stop' }));
+        });
+        clearTimeout(timer);
+      }
+      rec.ws?.close();
+      if (!recording) { $('#micMeter').style.width = '0%'; $('#liveMicStatus').textContent = ''; }
+      render();
+      if (flush && !acknowledged) throw new Error('尾部语音提交未确认。请检查网络与转写记录后重试。');
+    }
+    let restartingMic = false;
+    async function restartMic() {
+      if (!recording || restartingMic) return;
+      restartingMic = true;
+      const sessionId = recording.sessionId;
+      try {
+        try { await stopLiveListening(true); }
+        catch (error) { notice(error.message); await bestEffortMute(sessionId); }
+        if (state?.session_id !== sessionId) return;
+        await post('/api/capture_mode', { capture_mode: $('#micChannelMode').value });
+        attachLiveStream(await acquireMicStream());
+      }
+      catch (error) { notice(error.message); }
+      finally { restartingMic = false; }
+    }
+    $('#micDeviceSelect').onchange = restartMic;
+    $('#micChannelMode').onchange = async () => { if (recording) await restartMic(); else { try { await post('/api/capture_mode', { capture_mode: $('#micChannelMode').value }); } catch (error) { notice(error.message); } } render(); };
+    async function handleDeviceChange() {
+      await refreshMicDevices();
+      const tracks = recording?.stream.getAudioTracks?.() || recording?.stream.getTracks() || [];
+      if (tracks.some(track => track.readyState === 'ended')) await restartMic();
+    }
+    navigator.mediaDevices?.addEventListener?.('devicechange', handleDeviceChange);
+    void refreshMicDevices();
+
+    async function action(fn) { if (busy) return; busy = true; render(); try { notice(''); await fn(); } catch (error) { notice(error.message); } finally { busy = false; render(); } }
+    $('#capture').onclick = () => action(async () => {
+      if (recording) { await stopLiveListening(true); await post('/api/mute', { mic_muted: true }); }
+      else { await post('/api/capture_mode', { capture_mode: $('#micChannelMode').value }); attachLiveStream(await acquireMicStream()); }
+    });
+    $('#clear').onclick = () => action(async () => { await stopLiveListening(true); await post('/api/clear', {}); });
+    $('#speakerMode').onchange = () => action(() => post('/api/speaker_mode', { speaker_mode: $('#speakerMode').value }));
+    $('#savePrompt').onclick = () => action(() => post('/api/prompt', { system_prompt: $('#systemPrompt').value }));
+    window.addEventListener('beforeunload', () => { if (recording) { recording.ws?.send(JSON.stringify({ type: 'stop' })); closeMicStream(recording); } });
+    async function refresh() { try { await poll(); } catch (error) { notice(error.message); } finally { setTimeout(refresh, 700); } }
+    refresh();
+  </script>
+</body>
+</html>

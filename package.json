@@ -1,0 +1,52 @@
+{
+  "name": "@nia-teams/multi-speaker-agent-demo",
+  "version": "0.1.0",
+  "description": "Browser-audio multi-speaker transcription, speaker attribution, and live Agent suggestions demo",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nia-teams/multi-speaker-agent-demo.git"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "setup": "tsx scripts/setup.ts",
+    "doctor": "tsx scripts/doctor.ts",
+    "start": "node --import tsx server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "server.ts",
+    "index.html",
+    "scripts/",
+    "skills/",
+    "tests/",
+    ".env.example",
+    "tsconfig.json",
+    "README.md",
+    "README_CN.md",
+    "AGENTS.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dependencies": {
+    "@nia-teams/agent-core": "0.1.1",
+    "@nia-teams/ai": "0.1.1",
+    "sherpa-onnx-node": "2.0.1",
+    "tsx": "^4.20.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "@types/ws": "^8.5.0",
+    "jsdom": "^26.0.0",
+    "@types/jsdom": "^21.1.0"
+  },
+  "bin": {
+    "multi-speaker-agent-demo": "./scripts/cli.mjs"
+  }
+}

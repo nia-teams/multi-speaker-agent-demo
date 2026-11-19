@@ -31,7 +31,7 @@ Repository checkouts also provide `npm run setup`, `npm run doctor`, and `npm st
 
 | Mode | Input | Speaker attribution |
 | --- | --- | --- |
-| Mono (`mono`, default) | Built-in laptop microphone, USB conference speakerphone, or USB omnidirectional microphone | ERes2Net voiceprint clustering (limit of 2 or 6 speakers); the first speaker becomes `SPK_A` (人 A) |
+| Mono (`mono`, default) | Built-in laptop microphone, USB conference speakerphone, or USB omnidirectional microphone | ERes2Net voiceprint embeddings extracted with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), clustered per session (limit of 2 or 6 speakers); the first speaker becomes `SPK_A` (人 A) |
 | Stereo (`stereo`) | Dual-channel wireless lavaliers or stereo-routed dual-beam USB microphones | Left channel → `SPK_A` (人 A); right channel → `SPK_B` (人 B) |
 
 The default suggestion policy advises `SPK_A` (人 A): in mono mode, have the assisted participant speak first; in stereo mode, assign them the left-channel microphone.
@@ -43,7 +43,7 @@ Voiceprints attribute speech within a session and are not an authentication mech
 ## Architecture
 
 ```text
-Browser WebAudio (16 kHz PCM16LE) ──WS /ws/audio──▶ Qwen Realtime ASR ──▶ Speaker attribution (ERes2Net / L/R channels) ──▶ @nia-teams/agent-core ──▶ Live captions and Agent suggestions
+Browser WebAudio (16 kHz PCM16LE) ──WS /ws/audio──▶ Qwen Realtime ASR ──▶ Speaker attribution (ERes2Net embeddings via sherpa-onnx / L/R channels) ──▶ @nia-teams/agent-core ──▶ Live captions and Agent suggestions
 ```
 
 - **Capture and framing:** The browser resamples to 16 kHz PCM16LE and sends roughly 100 ms frames: 3200 bytes for mono or 6400 bytes for interleaved L/R stereo. Mono enables echo cancellation, noise suppression, and gain control; stereo disables these processing options to preserve independent channels.

@@ -1,6 +1,6 @@
 {
   "name": "@nia-teams/multi-speaker-agent-demo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Browser-audio multi-speaker transcription, speaker attribution, and live Agent suggestions demo",
   "license": "MIT",
   "type": "module",

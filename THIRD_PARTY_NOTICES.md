@@ -18,7 +18,7 @@ The application is licensed under MIT. Dependencies retain their respective lice
 
 Setup downloads `eres2net_zh.onnx` from the sherpa-onnx speaker recognition releases.
 The release file is `3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`.
-Its size is 39,593,761 bytes and SHA-256 is `1a331345f04805badbb495c775a6ddffcdd1a732567d5ec8b3d5749e3c7a5e4b`.
+Its size is 39,593,762 bytes and SHA-256 is `f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`.
 The model is not included in the npm package.
 The `sherpa-onnx-node` dependency selects a platform-native sherpa-onnx package containing native inference libraries.
 Sherpa-onnx code uses the [Apache License 2.0](https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE).

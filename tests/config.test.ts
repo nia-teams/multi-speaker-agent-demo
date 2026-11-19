@@ -68,7 +68,7 @@ test('doctor reports missing mono model as a warning and describes independent s
 
 test('package, CLI, and distributed skill share the finalized public identity',()=>{
   const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
-  assert.equal(pkg.name,'@nia-teams/multi-speaker-agent-demo');assert.equal(pkg.version,'0.1.0');
+  assert.equal(pkg.name,'@nia-teams/multi-speaker-agent-demo');assert.equal(pkg.version,'0.1.1');
   assert.equal(pkg.description,'Browser-audio multi-speaker transcription, speaker attribution, and live Agent suggestions demo');
   assert.equal(pkg.repository.url,'https://github.com/nia-teams/multi-speaker-agent-demo.git');
   assert.deepEqual(pkg.bin,{'multi-speaker-agent-demo':'./scripts/cli.mjs'});

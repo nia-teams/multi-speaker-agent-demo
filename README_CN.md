@@ -31,7 +31,7 @@ npx @nia-teams/multi-speaker-agent-demo start
 
 | 模式 | 输入设备 | 说话人归属 |
 | --- | --- | --- |
-| 单声道（`mono`，默认） | 电脑内置麦克风、USB 会议麦克风或 USB 全向麦克风 | ERes2Net 声纹聚类（上限 2 人或 6 人），首位开口者归为 `SPK_A`（人 A） |
+| 单声道（`mono`，默认） | 电脑内置麦克风、USB 会议麦克风或 USB 全向麦克风 | 用 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 提取 ERes2Net 声纹向量，会话内聚类分人（上限 2 人或 6 人），首位开口者归为 `SPK_A`（人 A） |
 | 双声道（`stereo`） | 双通道无线领夹麦或按左右声道输出的双波束 USB 麦克风 | 左声道为 `SPK_A`（人 A），右声道为 `SPK_B`（人 B） |
 
 默认建议策略以人 A（`SPK_A`）为辅助对象：单声道模式下由被辅助者先开口，双声道模式下由被辅助者使用左声道麦克风。
@@ -43,7 +43,7 @@ npx @nia-teams/multi-speaker-agent-demo start
 ## 架构与音频链路
 
 ```text
-浏览器 WebAudio（16 kHz PCM16LE）──WS /ws/audio──▶ Qwen Realtime ASR ──▶ 说话人归属（ERes2Net / 左右分轨）──▶ @nia-teams/agent-core ──▶ 实时字幕与 Agent 建议
+浏览器 WebAudio（16 kHz PCM16LE）──WS /ws/audio──▶ Qwen Realtime ASR ──▶ 说话人归属（sherpa-onnx 提取 ERes2Net 声纹 / 左右分轨）──▶ @nia-teams/agent-core ──▶ 实时字幕与 Agent 建议
 ```
 
 - **采集与分帧**：浏览器重采样为 16 kHz PCM16LE，每约 100 ms 发送一帧；单声道为 3200 字节，双声道为左右交错的 6400 字节。单声道启用回声消除、降噪与增益控制；双声道关闭这些处理，保留独立的左右声道。

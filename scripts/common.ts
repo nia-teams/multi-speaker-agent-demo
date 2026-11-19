@@ -13,7 +13,7 @@ export function speakerContext(u: { speaker_id: string; text: string }): string 
   return JSON.stringify({ speaker_id: u.speaker_id, text: u.text });
 }
 export const models = [
-  { name: 'eres2net_zh.onnx', url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx', minBytes: 1_000_000, bytes: 39593761, sha256: '1a331345f04805badbb495c775a6ddffcdd1a732567d5ec8b3d5749e3c7a5e4b' },
+  { name: 'eres2net_zh.onnx', url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx', minBytes: 1_000_000, bytes: 39593762, sha256: 'f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498' },
 ];
 
 export function createRealtimeWebSocket(url: string, token: string): Socket {
